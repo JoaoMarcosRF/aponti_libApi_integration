@@ -10,13 +10,18 @@ Os testes estão organizados dentro do diretório `tests/`, separando a camada d
 
 ```text
 tests/
-├── pom/
-│   ├── AuthPage.ts          # Encapsula endpoints de autenticação (/api/auth)
-│   ├── LivrosPage.ts        # Encapsula endpoints de livros (/api/livros)
-│   └── EmprestimosPage.ts   # Encapsula endpoints de empréstimos (/api/emprestimos)
-├── auth.spec.ts             # Cenários de teste do módulo de Autenticação
-├── livros.spec.ts           # Cenários de teste do módulo de Livros
-└── emprestimos.spec.ts      # Cenários de teste do módulo de Empréstimos
+├── helpers/
+│   ├── AuthPage.ts              # Encapsula endpoints de autenticação (/api/auth)
+│   ├── LivrosPage.ts            # Encapsula endpoints de livros (/api/livros)
+│   └── EmprestimosPage.ts       # Encapsula endpoints de empréstimos (/api/emprestimos)
+├── support/
+│   └── biblioteca.support.ts    # Funções de setup, sessão no localStorage e teardown via API
+├── e2e/
+│   ├── listagem-livros.spec.ts  # E2E: setup via API + validação na listagem + teardown
+│   └── emprestar-livro.spec.ts  # E2E: setup via API + empréstimo na tela + teardown ordenado
+├── auth.spec.ts                 # Cenários de API do módulo de Autenticação
+├── livros.spec.ts               # Cenários de API do módulo de Livros
+└── emprestimos.spec.ts          # Cenários de API do módulo de Empréstimos
 ```
 
 ### Por que POM em Testes de API?
