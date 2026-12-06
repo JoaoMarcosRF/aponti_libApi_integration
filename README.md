@@ -71,4 +71,44 @@ npm test
 npx playwright test tests/livros.spec.ts
 npx playwright test tests/emprestimos.spec.ts
 npx playwright test tests/auth.spec.ts
+npx playwright test tests/e2e
 ```
+
+### 4. Modos de Execução (Headless, Headed e Paralelo)
+
+```bash
+# Headless (padrão, sem interface gráfica, 1 worker)
+npx playwright test --workers=1
+
+# Headed (abre a janela visível do navegador nos testes E2E)
+npx playwright test --headed --workers=1
+
+# Paralelo (executa múltiplos arquivos simultaneamente em 4 workers)
+npx playwright test --workers=4
+```
+
+---
+
+## Comparativo e Diferenças Observadas entre os Modos
+
+Resultados observados ao executar a suíte completa (**12 testes**: 10 de API + 2 E2E):
+
+| Modo | Comando | Workers | Resultado | Tempo Total | E2E `emprestar-livro` | E2E `listagem-livros` |
+|---|---|---:|---|---:|---:|---:|
+| **Headless** | `npx playwright test --workers=1` | 1 | 12 passed | **5.4s** | 412ms | 271ms |
+| **Headed** | `npx playwright test --headed --workers=1` | 1 | 12 passed | **10.6s** | 1.3s | 338ms |
+| **Paralelo** | `npx playwright test --workers=4` | 4 | 12 passed | **6.0s** | 1.2s | 818ms |
+
+### Principais diferenças observadas
+
+1. **Headless vs. Headed (interface gráfica e desempenho):**
+   - No modo **Headless**, o navegador roda em segundo plano sem renderizar janelas na tela, consumindo menos recursos e concluindo em **5.4s**. É o modo indicado para execução contínua (CI/CD) e regressões rápidas.
+   - No modo **Headed**, o Playwright abre visualmente o Chromium durante os testes E2E, quase dobrando o tempo total (**10.6s**) e elevando o tempo do teste de empréstimo de `412ms` para `1.3s`. É ideal para **depuração visual** e acompanhamento passo a passo das interações na tela.
+   - Os testes puramente de API (`auth.spec.ts`, `livros.spec.ts`, `emprestimos.spec.ts`) mantiveram tempos praticamente idênticos nos dois modos (`9ms–112ms`), pois utilizam `APIRequestContext` e não abrem navegador.
+
+2. **Sequencial (1 worker) vs. Paralelo (4 workers):**
+   - No modo **Sequencial**, os testes executam em ordem determinística (1 a 12), compartilhando uma única instância de worker.
+   - No modo **Paralelo**, os arquivos `.spec.ts` são distribuídos simultaneamente entre 4 workers (a ordem de conclusão dos testes no log não é linear).
+   - Como a suíte atual é pequena (apenas 2 testes E2E), o tempo total em paralelo (**6.0s**) ficou ligeiramente acima do Headless sequencial (**5.4s**) por causa do *overhead* de iniciar múltiplos workers e duas instâncias do Chromium ao mesmo tempo. Em suítes maiores, o paralelismo reduz drasticamente o tempo total.
+   - **Isolamento de dados:** como a API usa um banco em memória compartilhado, rodar em paralelo exige dados isolados por teste (como ISBNs distintos e livros próprios criados no setup) e teardown bem ordenado para evitar *race conditions* (ex.: conflitos `409` de ISBN duplicado ou estouro simultâneo do limite de empréstimos do mesmo usuário).
+
